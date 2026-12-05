@@ -27,42 +27,57 @@ def _adjust_point(points: list[FanPoint], index: int, *, temp_delta: int = 0, pw
     points[index] = point
 
 
+def _safe_addstr(stdscr, y: int, x: int, text: str, attribute: int = 0) -> None:
+    """Draw clipped text without letting a narrow terminal abort the editor."""
+    height, width = stdscr.getmaxyx()
+    if y < 0 or y >= height or x < 0 or x >= width - 1:
+        return
+    clipped = str(text)[: max(0, width - x - 1)]
+    if not clipped:
+        return
+    try:
+        stdscr.addstr(y, x, clipped, attribute)
+    except curses.error:
+        # Terminal resizes can race a redraw; the next loop will repaint.
+        pass
+
+
 def _draw(stdscr, controller: FanController, points: list[FanPoint], selected: int, example: bool, message: str) -> None:
     stdscr.erase()
     height, width = stdscr.getmaxyx()
     title = " AMDGPU FAN CURVE EDITOR "
-    stdscr.addstr(0, max(0, (width - len(title)) // 2), title[: max(0, width - 1)])
-    stdscr.addstr(2, 2, f"GPU: {controller.gpu.name} [{controller.gpu.pci_address}]"[: max(0, width - 4)])
+    _safe_addstr(stdscr, 0, max(0, (width - len(title)) // 2), title)
+    _safe_addstr(stdscr, 2, 2, f"GPU: {controller.gpu.name} [{controller.gpu.pci_address}]")
     try:
         status = controller.status()
         temp_text = "  ".join(f"{name}: {temp:.1f} C" for name, temp in status.temperatures)
-        stdscr.addstr(3, 2, f"Fan: {status.rpm if status.rpm is not None else '?'} RPM | {temp_text}"[: max(0, width - 4)])
+        _safe_addstr(stdscr, 3, 2, f"Fan: {status.rpm if status.rpm is not None else '?'} RPM | {temp_text}")
     except Exception:
         pass
 
     if example:
-        stdscr.addstr(5, 2, "Current driver curve is empty/invalid; this is an EXAMPLE draft.")
-        stdscr.addstr(6, 2, "Nothing is written until you press 's'.")
+        _safe_addstr(stdscr, 5, 2, "Current driver curve is empty/invalid; this is an EXAMPLE draft.")
+        _safe_addstr(stdscr, 6, 2, "Nothing is written until you press 's'.")
     else:
-        stdscr.addstr(5, 2, "Editing the curve currently reported by the driver.")
+        _safe_addstr(stdscr, 5, 2, "Editing the curve currently reported by the driver.")
 
-    stdscr.addstr(8, 2, "POINT    HOTSPOT TEMP      FAN PWM")
+    _safe_addstr(stdscr, 8, 2, "POINT    HOTSPOT TEMP      FAN PWM")
     for index, point in enumerate(points):
         marker = ">" if index == selected else " "
         line = f" {marker}  {index}          {point.temperature:3d} C          {point.pwm:3d}%"
         if 9 + index < height - 5:
             if index == selected:
-                stdscr.addstr(9 + index, 2, line[: max(0, width - 4)], curses.A_REVERSE)
+                _safe_addstr(stdscr, 9 + index, 2, line, curses.A_REVERSE)
             else:
-                stdscr.addstr(9 + index, 2, line[: max(0, width - 4)])
+                _safe_addstr(stdscr, 9 + index, 2, line)
 
     help_y = max(15, height - 4)
     if help_y < height - 1:
-        stdscr.addstr(help_y, 2, "Up/Down: point | Left/Right: PWM | [ / ]: temperature"[: max(0, width - 4)])
+        _safe_addstr(stdscr, help_y, 2, "Up/Down: point | Left/Right: PWM | [ / ]: temperature")
     if help_y + 1 < height - 1:
-        stdscr.addstr(help_y + 1, 2, "s: apply | a: firmware auto | r: example | q: quit"[: max(0, width - 4)])
+        _safe_addstr(stdscr, help_y + 1, 2, "s: apply | a: firmware auto | r: example | q: quit")
     if height > 1:
-        stdscr.addstr(height - 1, 0, (message or "Ready")[: max(0, width - 1)])
+        _safe_addstr(stdscr, height - 1, 0, message or "Ready")
     stdscr.refresh()
 
 
