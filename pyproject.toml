@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "amdgpu-fancontrol"
+version = "0.1.0"
+description = "Modular CLI fan control for AMDGPU on Linux"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Eric Northwest" }]
+keywords = ["amd", "amdgpu", "fan", "linux", "cli"]
+classifiers = [
+  "Environment :: Console",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+]
+dependencies = []
+
+[project.scripts]
+amdgpu-fancontrol = "amdgpu_fancontrol.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

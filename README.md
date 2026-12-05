@@ -35,28 +35,22 @@ See the [Linux kernel AMDGPU thermal documentation](https://docs.kernel.org/gpu/
 
 Requires Python 3.10 or newer. The project has no runtime dependencies.
 
-From a checkout:
+From a checkout, install the CLI with uv:
 
 ```bash
-python3 -m pip install .
+uv pip install --system .
 ```
 
 Or run without installing:
 
 ```bash
-sudo python3 -m amdgpu_fancontrol --set-fan auto
+sudo ./amdgpu-fancontrol --set-fan auto
 ```
 
 After installation, write operations normally require root:
 
 ```bash
 sudo amdgpu-fancontrol --set-fan 75
-```
-
-You can install it as a command-line tool with uv:
-
-```bash
-uv tool install .
 ```
 
 ## Interactive curve editor
@@ -71,6 +65,7 @@ Keys:
 - `-` / `+`: change fan speed by 5%
 - `s`: validate and apply the curve
 - `a`: restore automatic firmware control
+- `r`: load an example curve into the editor (does not apply it)
 - `q`: quit without applying
 
 If the driver reports an empty or invalid curve while running in automatic mode, the editor starts with a clearly labelled example curve. It is not written until you explicitly press `s`.
@@ -89,7 +84,7 @@ If the driver reports an empty or invalid curve while running in automatic mode,
 Run tests with:
 
 ```bash
-python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
 
 ## License
