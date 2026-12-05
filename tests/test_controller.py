@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from amdgpu_fancontrol.controller import FanController
-from amdgpu_fancontrol.curve import FanPoint, make_example_curve
+from amdgpu_fancontrol.curve import make_example_curve
 from amdgpu_fancontrol.errors import FanControlError
 from amdgpu_fancontrol.hardware import AmdGpu
 
@@ -41,8 +41,8 @@ class ControllerTests(unittest.TestCase):
         (self.fan_ctrl / "fan_minimum_pwm").write_text(
             "FAN_MINIMUM_PWM:\n15\nOD_RANGE:\nMINIMUM_PWM: 15 100\n"
         )
-        self.gpu = AmdGpu
-            card_name="card0"
+        self.gpu = AmdGpu(
+            card_name="card0",
             pci_address="0000:05:00.0",
             device_path=root,
             hwmon_path=self.hwmon,
@@ -72,14 +72,18 @@ class ControllerTests(unittest.TestCase):
         writes = []
 
         def capture(path, value):
-            writes.append((Path(path).name, value)
+            writes.append((Path(path).name, value))
 
         with patch("amdgpu_fancontrol.controller.write_text", side_effect=capture):
             self.controller.apply_curve(points)
 
-        self.assertEqual([value for name, value in writes[:5]], [
-            f"{i} {point.temperature} {point.pwm}" for i, point in enumerate(points)
-        ])
+        self.assertEqual(
+            [value for name, value in writes[:5]],
+            [
+                f"{i} {point.temperature} {point.pwm}"
+                for i, point in enumerate(points)
+            ],
+        )
         self.assertEqual(writes[-1], ("fan_curve", "c"))
 
 
